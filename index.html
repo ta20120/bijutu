@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>明治芸術・恋の夜明け 〜工部美術学校の狂詩曲〜</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Shippori Mincho', serif;
+            background-color: #2d1b1e; /* 深みのある小豆色 */
+            color: #fceef0;
+            overflow: hidden;
+        }
+
+        /* パステルピンク基調の背景 */
+        .title-screen {
+            background: radial-gradient(circle, #fbcfe8 0%, #f472b6 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+        }
+
+        /* 選択画面の背景 */
+        #screen-select {
+            background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+            color: #831843;
+        }
+
+        .game-screen {
+            background-size: cover;
+            background-position: center;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            transition: background-image 1s ease-in-out;
+        }
+
+        .dialogue-box {
+            background-color: rgba(252, 231, 243, 0.92); /* パステルピンク透過 */
+            border-top: 3px solid #be185d;
+            min-height: 200px;
+            padding: 30px 40px;
+            position: relative;
+            z-index: 50;
+            box-shadow: 0 -10px 30px rgba(131, 24, 67, 0.2);
+            color: #831843;
+        }
+
+        .character-info-tag {
+            position: absolute;
+            top: -45px;
+            left: 40px;
+            background: #be185d;
+            color: #ffffff;
+            padding: 8px 25px;
+            border-radius: 8px 8px 0 0;
+            border: 1px solid #9d174d;
+            border-bottom: none;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.1);
+        }
+
+        /* 選択肢ボタンもピンク系に */
+        .choice-btn {
+            background-color: #ffffff;
+            border: 2px solid #f472b6;
+            color: #be185d;
+            padding: 12px 20px;
+            margin: 4px 0;
+            width: 100%;
+            text-align: left;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-size: 1.05rem;
+            font-weight: bold;
+        }
+
+        .choice-btn:hover {
+            background-color: #fdf2f8;
+            transform: translateX(8px);
+            border-color: #be185d;
+            box-shadow: 0 4px 12px rgba(190, 24, 93, 0.2);
+        }
+
+        .love-gauge-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #f472b6;
+            z-index: 60;
+            backdrop-filter: blur(4px);
+        }
+
+        .love-gauge {
+            width: 180px;
+            height: 12px;
+            background: #fae8ff;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 5px;
+            border: 1px solid #f0abfc;
+        }
+
+        .love-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ec4899, #f472b6);
+            transition: width 0.8s ease;
+        }
+
+        .home-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.8);
+            color: #be185d;
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid #f472b6;
+            cursor: pointer;
+            z-index: 60;
+            transition: all 0.3s;
+            backdrop-filter: blur(4px);
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .home-btn:hover {
+            background: #be185d;
+            color: white;
+        }
+
+        .char-card-img {
+            width: 100%;
+            height: 180px;
+            background-size: cover;
+            background-position: center;
+            border-bottom: 2px solid #f472b6;
+        }
+
+        .history-tip {
+            font-size: 0.85rem;
+            color: #db2777;
+            margin-bottom: 10px;
+            font-style: italic;
+            background: #fdf2f8;
+            padding: 4px 10px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .confirm-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(131, 24, 67, 0.4);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade { animation: fadeIn 0.5s ease-in forwards; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Home Button -->
+        <button id="global-home-btn" onclick="openHomeConfirm()" class="home-btn hidden">
+            🌸 タイトルへ
+        </button>
+
+        <!-- Custom Home Confirmation Modal -->
+        <div id="home-confirm-modal" class="confirm-modal hidden">
+            <div class="bg-white border-2 border-pink-500 p-8 rounded-xl text-center shadow-2xl max-w-sm">
+                <p class="text-lg text-pink-900 mb-8 font-bold">タイトルに戻りますか？<br><span class="text-sm text-pink-400 font-normal">（進行状況はリセットされます）</span></p>
+                <div class="flex gap-4">
+                    <button onclick="confirmReturnToHome()" class="flex-1 bg-pink-700 hover:bg-pink-800 text-white py-2 rounded-lg border border-pink-900 shadow-md">戻る</button>
+                    <button onclick="closeHomeConfirm()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg">続ける</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Title Screen -->
+        <div id="screen-title" class="title-screen">
+            <div class="mb-4 text-pink-900 tracking-widest text-xl font-bold">工部美術学校 秘話</div>
+            <h1 class="text-6xl md:text-8xl font-bold text-white mb-8 tracking-[0.3em] drop-shadow-[0_4px_4px_rgba(190,24,93,0.5)]">明治芸術<br>恋の夜明け</h1>
+            <button onclick="startGame()" class="bg-white hover:bg-pink-50 text-pink-700 text-2xl px-16 py-5 rounded-full border-4 border-pink-400 transition-all transform hover:scale-105 shadow-xl font-bold">物語を始める</button>
+        </div>
+
+        <!-- Selection Screen -->
+        <div id="screen-select" class="hidden title-screen px-4 overflow-y-auto py-10">
+            <h2 class="text-3xl font-bold text-pink-900 mb-10 border-b-2 border-pink-400 pb-2 tracking-widest">指導を仰ぐ芸術家を選択</h2>
+            <div id="character-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+                <!-- Character cards injected here -->
+            </div>
+        </div>
+
+        <!-- Main Game Screen -->
+        <div id="screen-game" class="hidden game-screen relative">
+            <div class="love-gauge-container">
+                <div id="char-label" class="text-xs font-bold text-pink-700 mb-1 uppercase tracking-widest"></div>
+                <div class="love-gauge"><div id="love-fill" class="love-fill" style="width: 0%"></div></div>
+            </div>
+
+            <div class="dialogue-box">
+                <div id="speaker-tag" class="character-info-tag"></div>
+                <div id="history-fact" class="history-tip hidden"></div>
+                <div id="dialogue-text" class="text-pink-900 text-xl leading-relaxed font-bold mb-6 min-h-[4rem]"></div>
+                <div id="choices-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Choices Injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="screen-result" class="hidden title-screen text-center p-6">
+            <div id="result-content" class="max-w-3xl mx-auto">
+                <!-- Injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const characters = [
+            {
+                id: 'ragusa',
+                name: 'ヴィンチェンツォ・ラグーザ',
+                icon: '🗿',
+                role: '情熱の彫刻家',
+                bg: 'https://i.postimg.cc/zfn4p2CL/IMG-0297.jpg',
+                history: 'ラグーザは日本に初めて西洋彫刻を伝えました。滞在中、後に世界的な画家となる清原玉と恋に落ちました。',
+                scenes: [
+                    {
+                        speaker: "ナレーション",
+                        text: "1876年。工部美術学校の彫刻室。そこには粘土の匂いと、一人の男の熱気があふれていた。",
+                        choices: [ { text: "「失礼します、助手として参りました」", love: 10, next: 1 } ]
+                    },
+                    {
+                        speaker: "ラグーザ",
+                        text: "「遅かったな！さあ、早くこの粘土を練ってくれ。日本に新しい『形』を刻むんだ！」",
+                        choices: [
+                            { text: "「はい！精一杯務めます！」", love: 20, next: 2 },
+                            { text: "「先生、少し落ち着いてください」", love: 10, next: 2 }
+                        ]
+                    },
+                    {
+                        speaker: "ラグーザ",
+                        text: "「……君が練る粘土は、私の心と同じように熱い。不思議だ、君を見ていると手が止まってしまう。」",
+                        choices: [
+                            { text: "「先生の手を止めるつもりは……」", love: 15, next: 3 },
+                            { text: "じっと目を見つめ返す", love: 25, next: 3 }
+                        ]
+                    },
+                    {
+                        speaker: "ラグーザ",
+                        text: "「私は決めた。君をモデルに不朽の名作を創る。君への想いを、この国の歴史に残したいんだ。」",
+                        choices: [
+                            { text: "「先生と共に、イタリアへ行きたいです」", love: 40, next: 'end' },
+                            { text: "「光栄です、最高のモデルになります」", love: 20, next: 'end' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'fontanesi',
+                name: 'アントニオ・フォンタネージ',
+                icon: '🖼',
+                role: '孤高の風景画家',
+                bg: 'https://i.postimg.cc/v86fjR17/IMG-0296.jpg',
+                history: 'バルビゾン派の影響を受けたフォンタネージは、わずか2年の滞在で浅井忠らに多大な影響を与えました。',
+                scenes: [
+                    {
+                        speaker: "ナレーション",
+                        text: "アトリエの窓から差し込む夕光。フォンタネージは厳しい表情でキャンバスに向かっていた。",
+                        choices: [ { text: "黙って筆を洗う準備をする", love: 15, next: 1 } ]
+                    },
+                    {
+                        speaker: "フォンタネージ",
+                        text: "「光を見なさい。自然のままに……。君のデッサンには、まだ迷いがある。何を見ているんだ？」",
+                        choices: [
+                            { text: "「先生の描く背中を見ていました」", love: 25, next: 2 },
+                            { text: "「すみません、もう一度描き直します」", love: 15, next: 2 }
+                        ]
+                    },
+                    {
+                        speaker: "フォンタネージ",
+                        text: "「ふっ……。私の背中より、この空の色を見なさい。だが、君のその正直なところは嫌いじゃない。」",
+                        choices: [
+                            { text: "少し距離を詰めてみる", love: 20, next: 3 },
+                            { text: "「先生も、少しはお休みください」", love: 15, next: 3 }
+                        ]
+                    },
+                    {
+                        speaker: "フォンタネージ",
+                        text: "「まもなく私の任期は終わる。だが、君をこの極東に残していくのは、この風景を失うより辛いことだ。」",
+                        choices: [
+                            { text: "「連れて行ってください、どこまでも」", love: 40, next: 'end' },
+                            { text: "「先生の教え、一生忘れません」", love: 10, next: 'end' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'wirgman',
+                name: 'チャールズ・ワーグマン',
+                icon: '🗞',
+                role: '風刺と自由の特派員',
+                bg: 'https://i.postimg.cc/gJtsK3TJ/IMG-0298.jpg',
+                history: '「ジャパン・パンチ」を創刊したワーグマンは、日本の風刺漫画（ポンチ絵）の父と呼ばれます。',
+                scenes: [
+                    {
+                        speaker: "ワーグマン",
+                        text: "「おいおい、そんなに真剣に記事を読まないでくれよ！人生もっと楽しくいこうぜ、レディ？」",
+                        choices: [
+                            { text: "「ワーグマンさんの記事は面白いですから」", love: 20, next: 1 },
+                            { text: "「仕事中ですので」とたしなめる", love: 10, next: 1 }
+                        ]
+                    },
+                    {
+                        speaker: "ワーグマン",
+                        text: "「ハハハ！つれないねえ。それなら僕のモデルになってくれないか？君を世界一魅力的なパンチ娘にしてやるよ！」",
+                        choices: [
+                            { text: "「可愛く描いてくれるなら」", love: 25, next: 2 },
+                            { text: "「変な顔に描かないでくださいね？」", love: 15, next: 2 }
+                        ]
+                    },
+                    {
+                        speaker: "ナレーション",
+                        text: "彼は軽妙なジョークを飛ばすが、時折見せる真剣な横顔に胸が騒ぐ。",
+                        choices: [ { text: "「本当のあなたは、誰よりも優しい」", love: 30, next: 3 } ]
+                    },
+                    {
+                        speaker: "ワーグマン",
+                        text: "「まいったな……君には僕の仮面が見透かされているようだ。この筆を捨てて君の騎士になりたいと言ったら？」",
+                        choices: [
+                            { text: "「笑いません、私も同じ想いです」", love: 40, next: 'end' },
+                            { text: "「素敵な冗談ですね」と笑い飛ばす", love: 5, next: 'end' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'chiossone',
+                name: 'エドアルド・キヨッソーネ',
+                icon: '📜',
+                role: '精密なる宮廷画家',
+                bg: 'https://i.postimg.cc/ZnyRMhVq/IMG-0295.jpg',
+                history: 'キヨッソーネは明治天皇の肖像画を描きました。その精密さは世界最高峰の印刷技術に繋がっています。',
+                scenes: [
+                    {
+                        speaker: "キヨッソーネ",
+                        text: "「……。集中している。音を立てないでくれ。」",
+                        choices: [
+                            { text: "静かに作業を見守る", love: 20, next: 1 },
+                            { text: "そっとお茶を置く", love: 15, next: 1 }
+                        ]
+                    },
+                    {
+                        speaker: "キヨッソーネ",
+                        text: "「……すまない。陛下のご真影を汚すわけにはいかないんだ。だが、君の存在は私を落ち着かせる。」",
+                        choices: [
+                            { text: "「いつでもそばにいます」", love: 30, next: 2 },
+                            { text: "「お役に立てて光栄です」", love: 15, next: 2 }
+                        ]
+                    },
+                    {
+                        speaker: "ナレーション",
+                        text: "彼は滅多に感情を口にしない。しかしスケッチの隅に、あなたの姿が何度も練習されていた。",
+                        choices: [ { text: "「これ、私ですか……？」", love: 20, next: 3 } ]
+                    },
+                    {
+                        speaker: "キヨッソーネ",
+                        text: "「国家の顔を描く私が、一人の女性の顔にこれほど翻弄されるとは。君を独占したい、この版画のように。」",
+                        choices: [
+                            { text: "「私を、あなたの色で染めてください」", love: 40, next: 'end' },
+                            { text: "「光栄な言葉、感謝します」", love: 15, next: 'end' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let state = {
+            currentScreen: 'title',
+            selectedChar: null,
+            sceneIndex: 0,
+            loveLevel: 0,
+            isTyping: false,
+            typingInterval: null
+        };
+
+        function startGame() {
+            switchScreen('select');
+            renderSelection();
+        }
+
+        function openHomeConfirm() {
+            if (state.currentScreen === 'select') {
+                confirmReturnToHome();
+                return;
+            }
+            document.getElementById('home-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeHomeConfirm() {
+            document.getElementById('home-confirm-modal').classList.add('hidden');
+        }
+
+        function confirmReturnToHome() {
+            if (state.typingInterval) clearInterval(state.typingInterval);
+            closeHomeConfirm();
+            switchScreen('title');
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('#game-container > div').forEach(div => {
+                if(div.id !== 'home-confirm-modal') div.classList.add('hidden');
+            });
+            document.getElementById('screen-' + screenId).classList.remove('hidden');
+            state.currentScreen = screenId;
+
+            const homeBtn = document.getElementById('global-home-btn');
+            if (screenId === 'title') {
+                homeBtn.classList.add('hidden');
+            } else {
+                homeBtn.classList.remove('hidden');
+            }
+        }
+
+        function renderSelection() {
+            const list = document.getElementById('character-list');
+            list.innerHTML = characters.map((c, i) => `
+                <div class="bg-white rounded-xl overflow-hidden border border-pink-200 hover:border-pink-500 cursor-pointer transition-all shadow-lg group flex flex-col" onclick="selectCharacter(${i})">
+                    <div class="char-card-img group-hover:scale-105 transition-transform duration-500" style="background-image: url('${c.bg}')"></div>
+                    <div class="p-5 flex-1 flex flex-col items-center bg-white">
+                        <div class="text-3xl mb-2">${c.icon}</div>
+                        <h3 class="text-xl font-bold text-pink-700 text-center mb-1">${c.name}</h3>
+                        <div class="text-[10px] text-pink-400 font-bold text-center mb-3 uppercase tracking-widest">${c.role}</div>
+                        <p class="text-pink-900/60 text-xs text-center leading-relaxed italic mb-4">"${c.history.substring(0, 35)}..."</p>
+                        <div class="mt-auto">
+                            <span class="text-xs bg-pink-100 text-pink-700 px-4 py-1 rounded-full group-hover:bg-pink-600 group-hover:text-white transition-colors">この芸術家に師事する</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectCharacter(index) {
+            state.selectedChar = characters[index];
+            state.sceneIndex = 0;
+            state.loveLevel = 0;
+            switchScreen('game');
+            updateGameView();
+        }
+
+        function updateGameView() {
+            const char = state.selectedChar;
+            const scene = char.scenes[state.sceneIndex];
+            
+            document.getElementById('screen-game').style.backgroundImage = `url('${char.bg}')`;
+            document.getElementById('char-label').innerText = char.name;
+            document.getElementById('love-fill').style.width = state.loveLevel + '%';
+            document.getElementById('speaker-tag').innerText = scene.speaker;
+            
+            const tip = document.getElementById('history-fact');
+            tip.innerText = `💡 歴史の断片: ${char.history}`;
+            tip.classList.add('hidden');
+
+            typeText(scene.text, () => {
+                renderChoices(scene.choices);
+                if (state.sceneIndex >= 2) tip.classList.remove('hidden'); 
+            });
+        }
+
+        function typeText(text, callback) {
+            const el = document.getElementById('dialogue-text');
+            const choices = document.getElementById('choices-container');
+            choices.innerHTML = "";
+            el.innerText = "";
+            state.isTyping = true;
+            
+            if (state.typingInterval) clearInterval(state.typingInterval);
+            
+            let i = 0;
+            state.typingInterval = setInterval(() => {
+                el.innerText += text[i];
+                i++;
+                if (i >= text.length) {
+                    clearInterval(state.typingInterval);
+                    state.isTyping = false;
+                    if (callback) callback();
+                }
+            }, 35);
+        }
+
+        function renderChoices(choices) {
+            const container = document.getElementById('choices-container');
+            container.innerHTML = choices.map((c, i) => `
+                <button class="choice-btn animate-fade" onclick="makeChoice(${i})">${c.text}</button>
+            `).join('');
+        }
+
+        function makeChoice(index) {
+            if (state.isTyping) return;
+            const choice = state.selectedChar.scenes[state.sceneIndex].choices[index];
+            state.loveLevel += choice.love;
+            if (state.loveLevel > 100) state.loveLevel = 100;
+            
+            if (choice.next === 'end') {
+                showResult();
+            } else {
+                state.sceneIndex = choice.next;
+                updateGameView();
+            }
+        }
+
+        function showResult() {
+            switchScreen('result');
+            const char = state.selectedChar;
+            const isHappy = state.loveLevel >= 85;
+            const container = document.getElementById('result-content');
+            
+            document.getElementById('screen-result').style.backgroundImage = `linear-gradient(rgba(252,231,243,0.85), rgba(252,231,243,0.85)), url('${char.bg}')`;
+            
+            container.innerHTML = `
+                <h2 class="text-5xl font-bold ${isHappy ? 'text-pink-600' : 'text-pink-900/60'} mb-8 drop-shadow-md">
+                    ${isHappy ? '真実の愛の夜明け' : '歴史に刻まれた日々'}
+                </h2>
+                <p class="text-xl text-pink-900 mb-10 leading-relaxed px-6 font-bold">
+                    ${isHappy 
+                        ? `${char.name}はあなたの手を固く握り、熱い口づけを交わしました。「君という光が、私の芸術に命を吹き込んでくれた。これからは共に、新しい時代の美を創り上げよう。」` 
+                        : `あなたは${char.name}の助手として、日本の美術史に確かな足跡を残しました。二人の間に芽生えた想いは、名作の中に永遠に封じ込められたのです。`}
+                </p>
+                <div class="bg-white/80 p-6 rounded-xl mb-10 border-2 border-pink-200 text-left backdrop-blur-md">
+                    <h4 class="text-pink-700 font-bold mb-2 uppercase text-xs tracking-widest">後日談</h4>
+                    <p class="text-pink-900/80 text-sm leading-relaxed">${char.history}</p>
+                </div>
+                <button onclick="confirmReturnToHome()" class="bg-pink-600 hover:bg-pink-700 text-white px-10 py-3 rounded-full text-lg transition-all shadow-xl font-bold">タイトルへ戻る</button>
+            `;
+        }
+    </script>
+</body>
+</html>
